@@ -16,7 +16,7 @@ export function PaginaSaberes() {
     return LEXICO_COMPLETO.filter(
       (entrada) =>
         entrada.campoSemantico === ejeActivo.campoSemantico &&
-        entrada.categoriaGramatical !== 'Morfema',
+        entrada.categoria !== 'Morfema',
     ).slice(0, 12);
   }, [ejeActivo]);
 
@@ -145,18 +145,18 @@ export function PaginaSaberes() {
           {vocabularioRelacionado.map((entrada) => (
             <Link
               key={entrada.id}
-              to={`/diccionario?q=${encodeURIComponent(entrada.termino)}`}
+              to={`/diccionario/entrada/${encodeURIComponent(entrada.id)}`}
               className="group bg-white dark:bg-[#1A1D21] border border-stone-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3 hover:border-stone-400 dark:hover:border-slate-600 transition-colors"
             >
               <div className="space-y-1.5">
                 <p className="text-xs text-stone-500 dark:text-slate-400">
-                  {entrada.varianteDialectal} · {entrada.categoriaGramatical}
+                  {entrada.varianteDialectal} · {entrada.categoria}
                 </p>
                 <h3 className="font-serif text-2xl font-semibold text-stone-900 dark:text-slate-100 group-hover:text-[#9A3412] dark:group-hover:text-teal-300 transition-colors">
-                  {entrada.termino}
+                  {entrada.palabraNahuatl}
                 </h3>
                 <p className="text-sm font-medium text-stone-700 dark:text-slate-300">
-                  {entrada.definicion}
+                  {entrada.traduccionEspanol}
                 </p>
               </div>
               {entrada.ejemplos[0] && (

@@ -23,6 +23,12 @@ export function PiePagina() {
             Diccionario
           </NavLink>
           <NavLink
+            to="/practica"
+            className="text-stone-600 dark:text-slate-300 hover:text-[#9A3412] dark:hover:text-teal-300 transition-colors whitespace-nowrap"
+          >
+            Práctica
+          </NavLink>
+          <NavLink
             to="/guia-dialectal"
             className="text-stone-600 dark:text-slate-300 hover:text-[#9A3412] dark:hover:text-teal-300 transition-colors whitespace-nowrap"
           >

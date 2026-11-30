@@ -1,8 +1,8 @@
 import type {
-  EntradaLexica,
+  EntradaDiccionario,
   FiltrosDiccionario,
   ResultadoBusqueda,
-} from '../tipos/lexico';
+} from '../tipos/diccionario';
 
 const MARCADOR_CH = '\u0001';
 
@@ -52,7 +52,7 @@ export function normalizarOrtografiaNahuatl(
   resultado = resultado.replace(/gu(?=[aeiou])/g, 'w');
   resultado = resultado.replace(/uh(?![aeiou])/g, 'w');
 
-  // Labiovelar cu + vocal -> kw + vocal; cu final o ante consonante -> ku
+  // Labiovelar cu + vocal -> kw + vocal
   resultado = resultado.replace(/cu(?=[aeiou])/g, 'kw');
 
   // Velares: qu antes de e/i -> k; c antes de e/i -> s; c restante -> k
@@ -95,7 +95,7 @@ export function describirEquivalenciaOrtografica(consulta: string): string | nul
   const rasgos: string[] = [];
   if (/hu|uh|w/i.test(limpia)) rasgos.push('hu / uh / w');
   if (/cu|qu|kw|c(?=[aou])/i.test(limpia)) rasgos.push('cu / qu / kw / k');
-  if (/['’h j]/i.test(limpia) && /['’hj]/i.test(limpia)) rasgos.push("saltillo (' / h / j)");
+  if (/['’hj]/i.test(limpia)) rasgos.push("saltillo (' / h / j)");
   if (/[āēīōáéíóú]/i.test(limpia)) rasgos.push('macrones y acentos');
   if (/tz|ts|z|c(?=[ei])/i.test(limpia)) rasgos.push('tz / ts y c / s / z');
 
@@ -104,11 +104,12 @@ export function describirEquivalenciaOrtografica(consulta: string): string | nul
 }
 
 /**
- * Evalúa y ordena las entradas léxicas mediante búsqueda bidireccional (náhuatl <-> español)
- * combinada con filtros de variante dialectal, categoría gramatical y campo semántico.
+ * Evalúa y ordena las entradas léxicas mediante búsqueda bidireccional (náhuatl <-> español),
+ * raíces y ejemplos, combinada con filtros de variante, categoría, campo semántico,
+ * estado de curaduría y familia por raíz.
  */
 export function buscarEntradasLexicas(
-  entradas: EntradaLexica[],
+  entradas: EntradaDiccionario[],
   consulta: string,
   filtros: FiltrosDiccionario = {},
 ): ResultadoBusqueda[] {
@@ -116,6 +117,9 @@ export function buscarEntradasLexicas(
   const consultaNahuatlFlexible = normalizarOrtografiaNahuatl(consulta, true);
   const consultaEspanol = normalizarEspanol(consulta);
   const hayConsulta = consultaEspanol.length > 0;
+  const raizFiltroNormalizada = filtros.raiz
+    ? normalizarOrtografiaNahuatl(filtros.raiz, true)
+    : '';
 
   const resultados: ResultadoBusqueda[] = [];
 
@@ -123,11 +127,29 @@ export function buscarEntradasLexicas(
     if (filtros.variante && entrada.varianteDialectal !== filtros.variante) {
       continue;
     }
-    if (filtros.categoria && entrada.categoriaGramatical !== filtros.categoria) {
+    if (filtros.categoria && entrada.categoria !== filtros.categoria) {
       continue;
     }
     if (filtros.campoSemantico && entrada.campoSemantico !== filtros.campoSemantico) {
       continue;
+    }
+    if (filtros.estadoCuraduria && entrada.estadoCuraduria !== filtros.estadoCuraduria) {
+      continue;
+    }
+    if (filtros.soloSinRaiz && !entrada.raizPendiente) {
+      continue;
+    }
+    if (raizFiltroNormalizada) {
+      const raizEntrada = normalizarOrtografiaNahuatl(entrada.raiz, true);
+      const desgloseRaices = entrada.desglose
+        .filter((s) => s.funcion === 'raiz')
+        .map((s) => normalizarOrtografiaNahuatl(s.forma, true));
+      const coincideRaiz =
+        (raizEntrada && raizEntrada === raizFiltroNormalizada) ||
+        desgloseRaices.includes(raizFiltroNormalizada);
+      if (!coincideRaiz) {
+        continue;
+      }
     }
 
     if (!hayConsulta) {
@@ -139,13 +161,13 @@ export function buscarEntradasLexicas(
       continue;
     }
 
-    const terminoEstricta = normalizarOrtografiaNahuatl(entrada.termino, false);
-    const terminoFlexible = normalizarOrtografiaNahuatl(entrada.termino, true);
+    const terminoEstricta = normalizarOrtografiaNahuatl(entrada.palabraNahuatl, false);
+    const terminoFlexible = normalizarOrtografiaNahuatl(entrada.palabraNahuatl, true);
     const raizFlexible = normalizarOrtografiaNahuatl(entrada.raiz, true);
     const variantesFlexibles = entrada.variantesOrtograficas.map((v) =>
       normalizarOrtografiaNahuatl(v, true),
     );
-    const definicionNormalizada = normalizarEspanol(entrada.definicion);
+    const definicionNormalizada = normalizarEspanol(entrada.traduccionEspanol);
     const ejemplosNahuatl = entrada.ejemplos.map((ej) =>
       normalizarOrtografiaNahuatl(ej.nahuatl, true),
     );
@@ -168,6 +190,9 @@ export function buscarEntradasLexicas(
     } else if (definicionNormalizada === consultaEspanol) {
       puntaje = 100;
       tipoCoincidencia = 'espanol';
+    } else if (raizFlexible && raizFlexible === consultaNahuatlFlexible) {
+      puntaje = 92;
+      tipoCoincidencia = 'raiz';
     } else if (terminoFlexible.startsWith(consultaNahuatlFlexible)) {
       puntaje = 85;
       tipoCoincidencia = 'ortografica';
@@ -176,11 +201,13 @@ export function buscarEntradasLexicas(
       tipoCoincidencia = 'espanol';
     } else if (
       terminoFlexible.includes(consultaNahuatlFlexible) ||
-      variantesFlexibles.some((v) => v.includes(consultaNahuatlFlexible)) ||
-      (raizFlexible.length >= 2 && raizFlexible.includes(consultaNahuatlFlexible))
+      variantesFlexibles.some((v) => v.includes(consultaNahuatlFlexible))
     ) {
-      puntaje = 65;
+      puntaje = 68;
       tipoCoincidencia = 'ortografica';
+    } else if (raizFlexible.length >= 2 && raizFlexible.includes(consultaNahuatlFlexible)) {
+      puntaje = 64;
+      tipoCoincidencia = 'raiz';
     } else if (definicionNormalizada.includes(consultaEspanol)) {
       puntaje = 60;
       tipoCoincidencia = 'espanol';
@@ -207,6 +234,6 @@ export function buscarEntradasLexicas(
 
   return resultados.sort((a, b) => {
     if (b.puntaje !== a.puntaje) return b.puntaje - a.puntaje;
-    return a.entrada.termino.localeCompare(b.entrada.termino, 'es');
+    return a.entrada.palabraNahuatl.localeCompare(b.entrada.palabraNahuatl, 'es');
   });
 }

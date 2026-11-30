@@ -1,4 +1,4 @@
-import type { CampoSemantico } from '../tipos/lexico';
+import type { CampoSemantico } from '../tipos/diccionario';
 import imagenMilpa from '../assets/images/saber_milpa_maiz_1796057716595.jpg';
 import imagenHuasteca from '../assets/images/saber_huasteca_niebla_1796057716553.jpg';
 import imagenCodice from '../assets/images/historia_amoxtli_codice_1796057716804.jpg';

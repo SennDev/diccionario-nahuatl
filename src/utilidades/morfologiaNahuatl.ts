@@ -1,14 +1,27 @@
 import type {
-  EntradaLexica,
+  EntradaDiccionario,
   PalabraConstruida,
   PiezaConstructor,
   ResultadoAnalisisMorfologico,
   SegmentoMorfologico,
   SeleccionConstructor,
-} from '../tipos/lexico';
+} from '../tipos/diccionario';
 import { normalizarOrtografiaNahuatl } from './normalizadorNahuatl';
 
-// --- Inventario curado de piezas para el Constructor Morfológico Interactivo ---
+export interface RaizVerbalConstructor extends PiezaConstructor {
+  transitivo: boolean;
+  traduccionInfinitivo: string;
+  palabraBase?: string;
+}
+
+export interface SustantivoConstructor extends PiezaConstructor {
+  absolutivo: string;
+  raizNominal: string;
+  traduccion: string;
+  palabraBase?: string;
+}
+
+// --- Inventario curado de afijos flexivos para el Constructor Morfológico ---
 
 export const PREFIJOS_SUJETO: PiezaConstructor[] = [
   { id: 'ni', forma: 'ni-', glosa: '1ª sg. (yo)', descripcion: 'Sujeto singular: yo' },
@@ -28,10 +41,22 @@ export const PREFIJOS_OBJETO_VERBAL: PiezaConstructor[] = [
   { id: 'mo', forma: 'mo-', glosa: 'reflexivo (se)', descripcion: 'Acción que recae en el sujeto' },
 ];
 
-export const RAICES_VERBALES_CONSTRUCTOR: (PiezaConstructor & {
-  transitivo: boolean;
-  traduccionInfinitivo: string;
-})[] = [
+export const TIEMPOS_VERBALES: PiezaConstructor[] = [
+  { id: 'presente', forma: '', glosa: 'presente', descripcion: 'Acción habitual o actual' },
+  { id: 'progresivo', forma: '-tok', glosa: 'progresivo (estar -ando)', descripcion: 'Acción en curso' },
+  { id: 'futuro', forma: '-z', glosa: 'futuro', descripcion: 'Acción venidera' },
+  { id: 'imperfecto', forma: '-ya', glosa: 'copretérito (-aba/-ía)', descripcion: 'Acción continua en el pasado' },
+];
+
+export const PREFIJOS_POSESIVOS: PiezaConstructor[] = [
+  { id: 'no', forma: 'no-', glosa: 'mi (1ª sg.)', descripcion: 'Poseedor singular: mi' },
+  { id: 'mo', forma: 'mo-', glosa: 'tu (2ª sg.)', descripcion: 'Poseedor singular: tu' },
+  { id: 'i', forma: 'ī-', glosa: 'su (3ª sg.)', descripcion: 'Poseedor singular: de él/ella' },
+  { id: 'to', forma: 'to-', glosa: 'nuestro (1ª pl.)', descripcion: 'Poseedor plural: nuestro/a' },
+  { id: 'anmo', forma: 'anmo-', glosa: 'su de ustedes (2ª pl.)', descripcion: 'Poseedor plural: de ustedes' },
+];
+
+export const RAICES_VERBALES_BASE: RaizVerbalConstructor[] = [
   {
     id: 'tlazohtla',
     forma: 'tlazohtla',
@@ -90,26 +115,7 @@ export const RAICES_VERBALES_CONSTRUCTOR: (PiezaConstructor & {
   },
 ];
 
-export const TIEMPOS_VERBALES: PiezaConstructor[] = [
-  { id: 'presente', forma: '', glosa: 'presente', descripcion: 'Acción habitual o actual' },
-  { id: 'progresivo', forma: '-tok', glosa: 'progresivo (estar -ando)', descripcion: 'Acción en curso' },
-  { id: 'futuro', forma: '-z', glosa: 'futuro', descripcion: 'Acción venidera' },
-  { id: 'imperfecto', forma: '-ya', glosa: 'copretérito (-aba/-ía)', descripcion: 'Acción continua en el pasado' },
-];
-
-export const PREFIJOS_POSESIVOS: PiezaConstructor[] = [
-  { id: 'no', forma: 'no-', glosa: 'mi (1ª sg.)', descripcion: 'Poseedor singular: mi' },
-  { id: 'mo', forma: 'mo-', glosa: 'tu (2ª sg.)', descripcion: 'Poseedor singular: tu' },
-  { id: 'i', forma: 'ī-', glosa: 'su (3ª sg.)', descripcion: 'Poseedor singular: de él/ella' },
-  { id: 'to', forma: 'to-', glosa: 'nuestro (1ª pl.)', descripcion: 'Poseedor plural: nuestro/a' },
-  { id: 'anmo', forma: 'anmo-', glosa: 'su de ustedes (2ª pl.)', descripcion: 'Poseedor plural: de ustedes' },
-];
-
-export const SUSTANTIVOS_CONSTRUCTOR: (PiezaConstructor & {
-  absolutivo: string;
-  raizNominal: string;
-  traduccion: string;
-})[] = [
+export const SUSTANTIVOS_BASE: SustantivoConstructor[] = [
   {
     id: 'kalli',
     forma: 'kalli',
@@ -166,6 +172,146 @@ export const SUSTANTIVOS_CONSTRUCTOR: (PiezaConstructor & {
   },
 ];
 
+const VERBOS_TRANSITIVOS_CONOCIDOS = new Set(
+  [
+    'chiwa',
+    'itta',
+    'kwa',
+    'kwika',
+    'machtia',
+    'mati',
+    'namaka',
+    'neki',
+    'oni',
+    'palewiya',
+    'pixka',
+    'powa',
+    'teki',
+    'tlahtoa',
+    'tlazohtla',
+    'toka',
+    'koa',
+    'tlatla',
+    'tlapiya',
+  ].map((v) => normalizarOrtografiaNahuatl(v, true)),
+);
+
+const VERBOS_INTRANSITIVOS_CONOCIDOS = new Set(
+  [
+    'ahsi',
+    'awi',
+    'choka',
+    'ihtotia',
+    'kalaki',
+    'kiza',
+    'kochi',
+    'mawi',
+    'miki',
+    'nemi',
+    'patlani',
+    'tekiti',
+    'tlehko',
+    'tsikwini',
+    'yoli',
+  ].map((v) => normalizarOrtografiaNahuatl(v, true)),
+);
+
+/**
+ * Extrae verbos reales del catálogo conectado para poblar el Constructor Morfológico.
+ */
+export function extraerVerbosParaConstructor(
+  entradas: EntradaDiccionario[],
+): RaizVerbalConstructor[] {
+  const resultado: RaizVerbalConstructor[] = [];
+  const vistas = new Set<string>();
+
+  for (const entrada of entradas) {
+    if (entrada.categoria !== 'Verbo' || entrada.raizPendiente) continue;
+    const formaLimpia = entrada.palabraNahuatl.trim().toLowerCase();
+    // Excluir formas ya conjugadas o con prefijo reflexivo fijo en la entrada
+    if (
+      formaLimpia.includes(' ') ||
+      formaLimpia.startsWith('timo') ||
+      formaLimpia.startsWith('mo') ||
+      formaLimpia.startsWith('tla') && formaLimpia !== 'tlazohtla' && formaLimpia !== 'tlatla' && formaLimpia !== 'tlahtoa'
+    ) {
+      continue;
+    }
+
+    const clave = normalizarOrtografiaNahuatl(formaLimpia, true);
+    if (!clave || vistas.has(clave)) continue;
+
+    // Solo incluir verbos que el analizador/constructor conjuga con fidelidad
+    const esTransitivo = VERBOS_TRANSITIVOS_CONOCIDOS.has(clave);
+    const esIntransitivo = VERBOS_INTRANSITIVOS_CONOCIDOS.has(clave);
+    if (!esTransitivo && !esIntransitivo) continue;
+
+    vistas.add(clave);
+    const infinitivoPrincipal = entrada.traduccionEspanol.split('/')[0].trim().toLowerCase();
+    resultado.push({
+      id: entrada.id,
+      forma: formaLimpia,
+      glosa: entrada.traduccionEspanol.toLowerCase(),
+      descripcion: `${esTransitivo ? 'Verbo transitivo' : 'Verbo intransitivo'} · ${entrada.varianteDialectal}`,
+      transitivo: esTransitivo,
+      traduccionInfinitivo: infinitivoPrincipal,
+      entradaId: entrada.id,
+      palabraBase: entrada.palabraNahuatl,
+    });
+  }
+
+  return resultado.length > 0 ? resultado : RAICES_VERBALES_BASE;
+}
+
+/**
+ * Extrae sustantivos reales con absolutivo del catálogo conectado para el modo nominal.
+ */
+export function extraerSustantivosParaConstructor(
+  entradas: EntradaDiccionario[],
+): SustantivoConstructor[] {
+  const resultado: SustantivoConstructor[] = [];
+  const vistas = new Set<string>();
+  const sufijosAbs = ['-tli', '-tl', '-li', '-it'] as const;
+
+  for (const entrada of entradas) {
+    if (entrada.categoria !== 'Sustantivo' || entrada.raizPendiente) continue;
+    const forma = entrada.palabraNahuatl.trim().toLowerCase();
+    if (forma.includes(' ')) continue;
+
+    let absolutivoHallado = '';
+    for (const suf of sufijosAbs) {
+      const sinGuion = suf.slice(1);
+      if (forma.endsWith(sinGuion) && forma.length - sinGuion.length >= 1) {
+        absolutivoHallado = suf;
+        break;
+      }
+    }
+    if (!absolutivoHallado) continue;
+
+    const raizNominal = entrada.raiz.trim().toLowerCase();
+    if (!raizNominal || raizNominal.includes('-')) continue;
+
+    const clave = `${normalizarOrtografiaNahuatl(forma, true)}::${entrada.varianteDialectal}`;
+    if (vistas.has(clave)) continue;
+    vistas.add(clave);
+
+    const traduccionPrincipal = entrada.traduccionEspanol.split('/')[0].trim().toLowerCase();
+    resultado.push({
+      id: entrada.id,
+      forma,
+      raizNominal,
+      absolutivo: absolutivoHallado,
+      glosa: entrada.traduccionEspanol.toLowerCase(),
+      traduccion: traduccionPrincipal,
+      descripcion: `Pierde ${absolutivoHallado} al poseerse · ${entrada.varianteDialectal}`,
+      entradaId: entrada.id,
+      palabraBase: entrada.palabraNahuatl,
+    });
+  }
+
+  return resultado.length > 0 ? resultado : SUSTANTIVOS_BASE;
+}
+
 const CONJUGACIONES_ESPANOL: Record<string, Record<string, string>> = {
   tlazohtla: {
     ni: 'amo', ti: 'amas', cero: 'ama', 'ti-pl': 'amamos', an: 'aman',
@@ -209,22 +355,112 @@ const CONJUGACIONES_ESPANOL: Record<string, Record<string, string>> = {
     imp_ni: 'trabajaba', imp_ti: 'trabajabas', imp_cero: 'trabajaba', 'imp_ti-pl': 'trabajábamos', imp_an: 'trabajaban',
     gerundio: 'trabajando',
   },
+  tlahtoa: {
+    ni: 'hablo', ti: 'hablas', cero: 'habla', 'ti-pl': 'hablamos', an: 'hablan',
+    fut_ni: 'hablaré', fut_ti: 'hablarás', fut_cero: 'hablará', 'fut_ti-pl': 'hablaremos', fut_an: 'hablarán',
+    imp_ni: 'hablaba', imp_ti: 'hablabas', imp_cero: 'hablaba', 'imp_ti-pl': 'hablábamos', imp_an: 'hablaban',
+    gerundio: 'hablando',
+  },
+  oni: {
+    ni: 'bebo', ti: 'bebes', cero: 'bebe', 'ti-pl': 'bebemos', an: 'beben',
+    fut_ni: 'beberé', fut_ti: 'beberás', fut_cero: 'beberá', 'fut_ti-pl': 'beberemos', fut_an: 'beberán',
+    imp_ni: 'bebía', imp_ti: 'bebías', imp_cero: 'bebía', 'imp_ti-pl': 'bebíamos', imp_an: 'bebían',
+    gerundio: 'bebiendo',
+  },
+  miki: {
+    ni: 'muero', ti: 'mueres', cero: 'muere', 'ti-pl': 'morimos', an: 'mueren',
+    fut_ni: 'moriré', fut_ti: 'morirás', fut_cero: 'morirá', 'fut_ti-pl': 'moriremos', fut_an: 'morirán',
+    imp_ni: 'moría', imp_ti: 'morías', imp_cero: 'moría', 'imp_ti-pl': 'moríamos', imp_an: 'morían',
+    gerundio: 'muriendo',
+  },
 };
+
+function conjugarRegularEspanol(
+  infinitivo: string,
+  sujetoId: string,
+  tiempoId: string,
+): string {
+  const limpio = infinitivo.trim().toLowerCase();
+  const base = limpio.slice(0, -2);
+  const term = limpio.slice(-2);
+
+  if (tiempoId === 'progresivo') {
+    const aux: Record<string, string> = {
+      ni: 'estoy', ti: 'estás', cero: 'está', 'ti-pl': 'estamos', an: 'están',
+    };
+    const ger = term === 'ar' ? `${base}ando` : term === 'er' || term === 'ir' ? `${base}iendo` : limpio;
+    return `${aux[sujetoId] ?? 'está'} ${ger}`;
+  }
+
+  if (tiempoId === 'futuro') {
+    const suf: Record<string, string> = {
+      ni: 'é', ti: 'ás', cero: 'á', 'ti-pl': 'emos', an: 'án',
+    };
+    return `${limpio}${suf[sujetoId] ?? ''}`;
+  }
+
+  if (tiempoId === 'imperfecto') {
+    if (term === 'ar') {
+      const suf: Record<string, string> = {
+        ni: 'aba', ti: 'abas', cero: 'aba', 'ti-pl': 'ábamos', an: 'aban',
+      };
+      return `${base}${suf[sujetoId] ?? 'aba'}`;
+    }
+    if (term === 'er' || term === 'ir') {
+      const suf: Record<string, string> = {
+        ni: 'ía', ti: 'ías', cero: 'ía', 'ti-pl': 'íamos', an: 'ían',
+      };
+      return `${base}${suf[sujetoId] ?? 'ía'}`;
+    }
+  }
+
+  if (term === 'ar') {
+    const suf: Record<string, string> = {
+      ni: 'o', ti: 'as', cero: 'a', 'ti-pl': 'amos', an: 'an',
+    };
+    return `${base}${suf[sujetoId] ?? ''}`;
+  }
+  if (term === 'er') {
+    const suf: Record<string, string> = {
+      ni: 'o', ti: 'es', cero: 'e', 'ti-pl': 'emos', an: 'en',
+    };
+    return `${base}${suf[sujetoId] ?? ''}`;
+  }
+  if (term === 'ir') {
+    const suf: Record<string, string> = {
+      ni: 'o', ti: 'es', cero: 'e', 'ti-pl': 'imos', an: 'en',
+    };
+    return `${base}${suf[sujetoId] ?? ''}`;
+  }
+
+  return limpio;
+}
 
 /**
  * Construye una palabra en náhuatl a partir de morfemas seleccionados,
- * aplicando reglas morfofonológicas básicas de ensamble y devolviendo la glosa.
+ * conectado a verbos y sustantivos reales del catálogo cuando se proveen.
  */
 export function construirPalabraNahuatl(
   seleccion: SeleccionConstructor,
+  opcionesCatalogo?: {
+    verbos?: RaizVerbalConstructor[];
+    sustantivos?: SustantivoConstructor[];
+  },
 ): PalabraConstruida {
+  const listaVerbos = opcionesCatalogo?.verbos?.length
+    ? opcionesCatalogo.verbos
+    : RAICES_VERBALES_BASE;
+  const listaSustantivos = opcionesCatalogo?.sustantivos?.length
+    ? opcionesCatalogo.sustantivos
+    : SUSTANTIVOS_BASE;
+
   if (seleccion.modo === 'nominal') {
     const poseedor =
       PREFIJOS_POSESIVOS.find((p) => p.id === seleccion.poseedorId) ??
       PREFIJOS_POSESIVOS[0];
     const sustantivo =
-      SUSTANTIVOS_CONSTRUCTOR.find((s) => s.id === seleccion.sustantivoId) ??
-      SUSTANTIVOS_CONSTRUCTOR[0];
+      listaSustantivos.find((s) => s.id === seleccion.sustantivoId) ??
+      listaSustantivos[0];
 
     const formaPoseedor = poseedor.forma.replace(/-/g, '');
     const segmentos: SegmentoMorfologico[] = [
@@ -263,7 +499,9 @@ export function construirPalabraNahuatl(
         ? 'aguas'
         : sustantivo.traduccion.endsWith('z')
           ? `${sustantivo.traduccion.slice(0, -1)}ces`
-          : `${sustantivo.traduccion}s`
+          : /[aeiouáéíóú]$/.test(sustantivo.traduccion)
+            ? `${sustantivo.traduccion}s`
+            : `${sustantivo.traduccion}es`
       : sustantivo.traduccion;
 
     return {
@@ -271,6 +509,8 @@ export function construirPalabraNahuatl(
       segmentos,
       traduccionConstruida: `${posesivoEspanol} ${nombreEspanol}`,
       notaMorfofonologica: `Al anteponer el prefijo posesivo «${poseedor.forma}», el sustantivo «${sustantivo.forma}» pierde su sufijo absolutivo «${sustantivo.absolutivo}».`,
+      entradaId: sustantivo.entradaId,
+      palabraBase: sustantivo.palabraBase,
     };
   }
 
@@ -281,8 +521,7 @@ export function construirPalabraNahuatl(
     PREFIJOS_OBJETO_VERBAL.find((o) => o.id === seleccion.objetoId) ??
     PREFIJOS_OBJETO_VERBAL[0];
   const raiz =
-    RAICES_VERBALES_CONSTRUCTOR.find((r) => r.id === seleccion.raizId) ??
-    RAICES_VERBALES_CONSTRUCTOR[0];
+    listaVerbos.find((r) => r.id === seleccion.raizId) ?? listaVerbos[0];
   const tiempo =
     TIEMPOS_VERBALES.find((t) => t.id === seleccion.tiempoId) ??
     TIEMPOS_VERBALES[0];
@@ -297,11 +536,9 @@ export function construirPalabraNahuatl(
     segmentos.push({ forma: 'Ø-', funcion: 'prefijo', glosa: sujeto.glosa });
   }
 
-  // Determinar forma real del prefijo de objeto
   let formaObjeto = '';
   if (objeto.id !== 'ninguno' && raiz.transitivo) {
     if (objeto.id === 'ki') {
-      // k- cuando hay prefijo de sujeto vocálico (ni/ti) y raíz consonántica; ki- ante 3a pers. o grupo consonántico
       formaObjeto = formaSujeto && !/^[aeiouāēīō]/i.test(raiz.forma) ? 'k' : 'ki';
       segmentos.push({ forma: `${formaObjeto}-`, funcion: 'prefijo', glosa: objeto.glosa });
     } else {
@@ -313,7 +550,7 @@ export function construirPalabraNahuatl(
   segmentos.push({ forma: raiz.forma, funcion: 'raiz', glosa: raiz.glosa });
 
   let formaTiempo = tiempo.forma.replace(/-/g, '');
-  if (tiempo.id === 'progresivo' && raiz.forma === 'kwa') {
+  if (tiempo.id === 'progresivo' && normalizarOrtografiaNahuatl(raiz.forma, true) === 'kwa') {
     formaTiempo = 'htok';
   }
   if (formaTiempo) {
@@ -332,7 +569,8 @@ export function construirPalabraNahuatl(
 
   const palabraResultante = `${formaSujeto}${formaObjeto}${raiz.forma}${formaTiempo}${formaPlural}`;
 
-  const tabla = CONJUGACIONES_ESPANOL[raiz.id] ?? {};
+  const claveVerbo = normalizarOrtografiaNahuatl(raiz.forma, true);
+  const tabla = CONJUGACIONES_ESPANOL[claveVerbo];
   const pronSujs: Record<string, string> = {
     ni: 'Yo',
     ti: 'Tú',
@@ -350,20 +588,21 @@ export function construirPalabraNahuatl(
     mo: 'se',
   };
 
-  let verboEsp = tabla[sujeto.id] ?? raiz.traduccionInfinitivo;
-  if (tiempo.id === 'futuro') {
-    verboEsp = tabla[`fut_${sujeto.id}`] ?? verboEsp;
-  } else if (tiempo.id === 'imperfecto') {
-    verboEsp = tabla[`imp_${sujeto.id}`] ?? verboEsp;
-  } else if (tiempo.id === 'progresivo') {
-    const aux: Record<string, string> = {
-      ni: 'estoy',
-      ti: 'estás',
-      cero: 'está',
-      'ti-pl': 'estamos',
-      an: 'están',
-    };
-    verboEsp = `${aux[sujeto.id] ?? 'está'} ${tabla.gerundio ?? raiz.traduccionInfinitivo}`;
+  let verboEsp: string;
+  if (tabla) {
+    verboEsp = tabla[sujeto.id] ?? raiz.traduccionInfinitivo;
+    if (tiempo.id === 'futuro') {
+      verboEsp = tabla[`fut_${sujeto.id}`] ?? verboEsp;
+    } else if (tiempo.id === 'imperfecto') {
+      verboEsp = tabla[`imp_${sujeto.id}`] ?? verboEsp;
+    } else if (tiempo.id === 'progresivo') {
+      const aux: Record<string, string> = {
+        ni: 'estoy', ti: 'estás', cero: 'está', 'ti-pl': 'estamos', an: 'están',
+      };
+      verboEsp = `${aux[sujeto.id] ?? 'está'} ${tabla.gerundio ?? raiz.traduccionInfinitivo}`;
+    }
+  } else {
+    verboEsp = conjugarRegularEspanol(raiz.traduccionInfinitivo, sujeto.id, tiempo.id);
   }
 
   const objTexto =
@@ -382,6 +621,8 @@ export function construirPalabraNahuatl(
     segmentos,
     traduccionConstruida,
     notaMorfofonologica,
+    entradaId: raiz.entradaId,
+    palabraBase: raiz.palabraBase,
   };
 }
 
@@ -437,11 +678,11 @@ const AFIJOS_BASE_EXTRA: AfijoCatalogado[] = [
 
 /**
  * Descompone morfológicamente una palabra en náhuatl en prefijos, raíz y sufijos,
- * tolerando variaciones ortográficas entre Clásico, Huasteca y SEP.
+ * tolerando variaciones ortográficas y vinculando con la ficha real del acervo.
  */
 export function analizarPalabraNahuatl(
   palabraCruda: string,
-  entradas: EntradaLexica[],
+  entradas: EntradaDiccionario[],
 ): ResultadoAnalisisMorfologico {
   const palabraOriginal = palabraCruda.trim();
   if (!palabraOriginal) {
@@ -457,7 +698,6 @@ export function analizarPalabraNahuatl(
 
   const palabraNormalizada = normalizarOrtografiaNahuatl(palabraOriginal, false);
 
-  // Construir catálogo combinado desde el lexicón + afijos base, ordenados de mayor a menor longitud
   const mapaPrefijos = new Map<string, AfijoCatalogado>();
   const mapaSufijos = new Map<string, AfijoCatalogado>();
 
@@ -472,26 +712,26 @@ export function analizarPalabraNahuatl(
   }
 
   for (const entrada of entradas) {
-    if (entrada.categoriaGramatical !== 'Morfema') continue;
-    if (entrada.termino.endsWith('-') && !entrada.termino.startsWith('-')) {
-      const limpia = entrada.termino.replace(/-/g, '').replace(/\(|\)/g, '');
+    if (entrada.categoria !== 'Morfema') continue;
+    if (entrada.palabraNahuatl.endsWith('-') && !entrada.palabraNahuatl.startsWith('-')) {
+      const limpia = entrada.palabraNahuatl.replace(/-/g, '').replace(/\(|\)/g, '');
       const clave = normalizarOrtografiaNahuatl(limpia, false);
       if (clave && !clave.includes('ø') && !mapaPrefijos.has(clave)) {
         mapaPrefijos.set(clave, {
           formaLimpia: clave,
-          formaMostrar: entrada.termino,
-          glosa: entrada.definicion,
+          formaMostrar: entrada.palabraNahuatl,
+          glosa: entrada.traduccionEspanol,
           esSufijo: false,
         });
       }
-    } else if (entrada.termino.startsWith('-')) {
-      const limpia = entrada.termino.replace(/-/g, '');
+    } else if (entrada.palabraNahuatl.startsWith('-')) {
+      const limpia = entrada.palabraNahuatl.replace(/-/g, '');
       const clave = normalizarOrtografiaNahuatl(limpia, false);
       if (clave && !mapaSufijos.has(clave)) {
         mapaSufijos.set(clave, {
           formaLimpia: clave,
-          formaMostrar: entrada.termino,
-          glosa: entrada.definicion,
+          formaMostrar: entrada.palabraNahuatl,
+          glosa: entrada.traduccionEspanol,
           esSufijo: true,
         });
       }
@@ -505,31 +745,31 @@ export function analizarPalabraNahuatl(
     (a, b) => b.formaLimpia.length - a.formaLimpia.length,
   );
 
-  // Comprobar primero si la palabra completa coincide exactamente con una entrada no-morfema
   const coincidenciaDirecta = entradas.find(
     (e) =>
-      e.categoriaGramatical !== 'Morfema' &&
-      normalizarOrtografiaNahuatl(e.termino, true) ===
+      e.categoria !== 'Morfema' &&
+      normalizarOrtografiaNahuatl(e.palabraNahuatl, true) ===
         normalizarOrtografiaNahuatl(palabraOriginal, true),
   );
-  if (coincidenciaDirecta && coincidenciaDirecta.desgloseMorfologico.length > 1) {
+  if (coincidenciaDirecta && coincidenciaDirecta.desglose.length > 1) {
     return {
       palabraOriginal,
       palabraNormalizada,
-      segmentos: coincidenciaDirecta.desgloseMorfologico,
-      traduccionAproximada: coincidenciaDirecta.definicion,
+      segmentos: coincidenciaDirecta.desglose,
+      traduccionAproximada: coincidenciaDirecta.traduccionEspanol,
       raizIdentificada: true,
+      entradaRaiz: coincidenciaDirecta,
     };
   }
 
-  const buscarRaiz = (candidato: string): EntradaLexica | undefined => {
+  const buscarRaiz = (candidato: string): EntradaDiccionario | undefined => {
     if (!candidato) return undefined;
     const candFlex = normalizarOrtografiaNahuatl(candidato, true);
     return entradas.find(
       (e) =>
-        e.categoriaGramatical !== 'Morfema' &&
+        e.categoria !== 'Morfema' &&
         ((e.raiz && normalizarOrtografiaNahuatl(e.raiz, true) === candFlex) ||
-          normalizarOrtografiaNahuatl(e.termino, true) === candFlex ||
+          normalizarOrtografiaNahuatl(e.palabraNahuatl, true) === candFlex ||
           e.variantesOrtograficas.some(
             (v) => normalizarOrtografiaNahuatl(v, true) === candFlex,
           )),
@@ -540,7 +780,7 @@ export function analizarPalabraNahuatl(
     prefijos: SegmentoMorfologico[];
     sufijos: SegmentoMorfologico[];
     restante: string;
-    entradaRaiz?: EntradaLexica;
+    entradaRaiz?: EntradaDiccionario;
     puntaje: number;
   }
 
@@ -554,7 +794,6 @@ export function analizarPalabraNahuatl(
   ) => {
     const entradaRaiz = buscarRaiz(texto);
     const puntajeBase = entradaRaiz ? 1000 + texto.length * 10 : texto.length;
-    // Penalizar ligeramente exceso de afijos si ya hay una raíz conocida
     const puntaje = puntajeBase - (prefAcc.length + sufAcc.length) * 2;
 
     candidatos.push({
@@ -567,7 +806,6 @@ export function analizarPalabraNahuatl(
 
     if (profundidad >= 5 || texto.length <= 2) return;
 
-    // Intentar desprender un prefijo (k- solo válido tras otro prefijo como ni-, ti-, an-, o-)
     for (const prefijo of prefijos) {
       if (prefijo.formaLimpia === 'k' && prefAcc.length === 0) continue;
       if (
@@ -590,7 +828,6 @@ export function analizarPalabraNahuatl(
       }
     }
 
-    // Intentar desprender un sufijo
     for (const sufijo of sufijos) {
       if (
         texto.endsWith(sufijo.formaLimpia) &&
@@ -617,7 +854,6 @@ export function analizarPalabraNahuatl(
 
   explorar(palabraNormalizada, [], [], 0);
 
-  // Si no se halló raíz conocida, preferir el candidato que desprendió más afijos plausibles
   candidatos.sort((a, b) => {
     if (Boolean(a.entradaRaiz) !== Boolean(b.entradaRaiz)) {
       return a.entradaRaiz ? -1 : 1;
@@ -637,7 +873,7 @@ export function analizarPalabraNahuatl(
     ? {
         forma: entradaRaiz.raiz || mejor.restante,
         funcion: 'raiz',
-        glosa: `${entradaRaiz.definicion} (${entradaRaiz.termino})`,
+        glosa: `${entradaRaiz.traduccionEspanol} (${entradaRaiz.palabraNahuatl})`,
       }
     : {
         forma: mejor.restante,
@@ -646,7 +882,6 @@ export function analizarPalabraNahuatl(
       };
 
   const segmentos = [...mejor.prefijos, segmentoRaiz, ...mejor.sufijos];
-
   const partesGlosa = segmentos.map((s) => s.glosa.split('(')[0].trim());
   const traduccionAproximada = entradaRaiz
     ? partesGlosa.join(' · ')
@@ -658,5 +893,6 @@ export function analizarPalabraNahuatl(
     segmentos,
     traduccionAproximada,
     raizIdentificada: Boolean(entradaRaiz),
+    entradaRaiz,
   };
 }

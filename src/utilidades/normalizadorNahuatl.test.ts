@@ -5,67 +5,114 @@ import {
   normalizarEspanol,
   buscarEntradasLexicas,
 } from './normalizadorNahuatl';
-import type { EntradaLexica } from '../tipos/lexico';
+import type { EntradaDiccionario } from '../tipos/diccionario';
 
-const MUESTRA_ENTRADAS: EntradaLexica[] = [
+const MUESTRA_ENTRADAS: EntradaDiccionario[] = [
   {
     id: '1-kwalli',
-    termino: 'Kwalli',
+    palabraNahuatl: 'Kwalli',
     variantesOrtograficas: ['Cualli', 'Kuali'],
     varianteDialectal: 'Náhuatl de la Huasteca',
-    categoriaGramatical: 'Adjetivo',
+    categoria: 'Adjetivo',
     campoSemantico: 'Vida cotidiana y hogar',
     etiquetasOriginales: ['adjetivo', 'saludo'],
-    definicion: 'Bueno, bien, correcto',
+    traduccionEspanol: 'Bueno, bien, correcto',
     raiz: 'kwal',
-    desgloseMorfologico: [{ forma: 'kwal-', funcion: 'raiz', glosa: 'bueno' }, { forma: '-li', funcion: 'absolutivo', glosa: 'sufijo absolutivo' }],
-    ejemplos: [{ nahuatl: 'Kwalli, tlasohkamati.', espanol: 'Bien, gracias.' }],
+    raizPendiente: false,
+    desglose: [
+      { forma: 'kwal-', funcion: 'raiz', glosa: 'bueno' },
+      { forma: '-li', funcion: 'absolutivo', glosa: 'sufijo absolutivo' },
+    ],
+    origenDesglose: 'inferido',
+    transcripcionAfi: '',
+    ejemplos: [
+      { nahuatl: 'Kwalli, tlasohkamati.', espanol: 'Bien, gracias.', origen: 'traduccion_complementaria' },
+    ],
+    notaCultural: '',
+    origenNotaCultural: 'pendiente_validacion',
+    cognados: [],
+    audioUrl: '',
+    audioEjemploUrl: '',
+    estadoCuraduria: 'inferido',
   },
   {
     id: '2-weyi',
-    termino: 'Weyi',
+    palabraNahuatl: 'Weyi',
     variantesOrtograficas: ['Huēyi', 'Hueyi'],
     varianteDialectal: 'Náhuatl de la Huasteca',
-    categoriaGramatical: 'Adjetivo',
+    categoria: 'Adjetivo',
     campoSemantico: 'Naturaleza y cosmos',
     etiquetasOriginales: ['adjetivo'],
-    definicion: 'Grande, extenso',
+    traduccionEspanol: 'Grande, extenso',
     raiz: 'weyi',
-    desgloseMorfologico: [{ forma: 'weyi', funcion: 'raiz', glosa: 'grande' }],
-    ejemplos: [{ nahuatl: 'Nochich weyi.', espanol: 'Mi perro es grande.' }],
+    raizPendiente: false,
+    desglose: [{ forma: 'weyi', funcion: 'raiz', glosa: 'grande' }],
+    origenDesglose: 'inferido',
+    transcripcionAfi: '',
+    ejemplos: [
+      { nahuatl: 'Nochich weyi.', espanol: 'Mi perro es grande.', origen: 'traduccion_complementaria' },
+    ],
+    notaCultural: '',
+    origenNotaCultural: 'pendiente_validacion',
+    cognados: [],
+    audioUrl: '',
+    audioEjemploUrl: '',
+    estadoCuraduria: 'inferido',
   },
   {
     id: '3-tlahtolli',
-    termino: 'Tlahtōlli',
+    palabraNahuatl: 'Tlahtōlli',
     variantesOrtograficas: ["Tla'tolli", 'Tlatolli'],
     varianteDialectal: 'Náhuatl de la Huasteca',
-    categoriaGramatical: 'Sustantivo',
+    categoria: 'Sustantivo',
     campoSemantico: 'Parentesco y comunidad',
     etiquetasOriginales: ['sustantivo'],
-    definicion: 'Palabra, lengua, idioma',
+    traduccionEspanol: 'Palabra, lengua, idioma',
     raiz: 'tlahtōl',
-    desgloseMorfologico: [
+    raizPendiente: false,
+    desglose: [
       { forma: 'tla-', funcion: 'prefijo', glosa: 'objeto indefinido' },
       { forma: 'htōl', funcion: 'raiz', glosa: 'hablar' },
       { forma: '-li', funcion: 'absolutivo', glosa: 'sufijo absolutivo' },
     ],
-    ejemplos: [{ nahuatl: 'Nikmati nāwatl tlahtōlli.', espanol: 'Sé la lengua náhuatl.' }],
+    origenDesglose: 'curado',
+    transcripcionAfi: '',
+    ejemplos: [
+      { nahuatl: 'Nikmati nāwatl tlahtōlli.', espanol: 'Sé la lengua náhuatl.', origen: 'traduccion_complementaria' },
+    ],
+    notaCultural: '',
+    origenNotaCultural: 'pendiente_validacion',
+    cognados: [],
+    audioUrl: '',
+    audioEjemploUrl: '',
+    estadoCuraduria: 'curado',
   },
   {
     id: '4-atl',
-    termino: 'Ātl',
+    palabraNahuatl: 'Ātl',
     variantesOrtograficas: ['Atl'],
     varianteDialectal: 'Náhuatl Clásico',
-    categoriaGramatical: 'Sustantivo',
+    categoria: 'Sustantivo',
     campoSemantico: 'Naturaleza y cosmos',
     etiquetasOriginales: ['sustantivo'],
-    definicion: 'Agua',
+    traduccionEspanol: 'Agua',
     raiz: 'ā',
-    desgloseMorfologico: [
+    raizPendiente: false,
+    desglose: [
       { forma: 'ā-', funcion: 'raiz', glosa: 'agua' },
       { forma: '-tl', funcion: 'absolutivo', glosa: 'sufijo absolutivo' },
     ],
-    ejemplos: [{ nahuatl: 'Nikonīz ātl.', espanol: 'Beberé agua.' }],
+    origenDesglose: 'curado',
+    transcripcionAfi: '',
+    ejemplos: [
+      { nahuatl: 'Nikonīz ātl.', espanol: 'Beberé agua.', origen: 'curado_editorial' },
+    ],
+    notaCultural: '',
+    origenNotaCultural: 'pendiente_validacion',
+    cognados: [],
+    audioUrl: '',
+    audioEjemploUrl: '',
+    estadoCuraduria: 'verificado',
   },
 ];
 
@@ -100,26 +147,36 @@ test('normaliza español eliminando tildes y mayúsculas', () => {
   assert.equal(normalizarEspanol('Árbol y Corazón'), 'arbol y corazon');
 });
 
-test('búsqueda bidireccional encuentra resultados en náhuatl con ortografía alternativa y en español', () => {
+test('búsqueda bidireccional y filtros por variante, estado de curaduría y raíz', () => {
   const porCualli = buscarEntradasLexicas(MUESTRA_ENTRADAS, 'cualli');
   assert.equal(porCualli.length, 1);
-  assert.equal(porCualli[0].entrada.termino, 'Kwalli');
+  assert.equal(porCualli[0].entrada.palabraNahuatl, 'Kwalli');
 
   const porHueyi = buscarEntradasLexicas(MUESTRA_ENTRADAS, 'hueyi');
   assert.equal(porHueyi.length, 1);
-  assert.equal(porHueyi[0].entrada.termino, 'Weyi');
+  assert.equal(porHueyi[0].entrada.palabraNahuatl, 'Weyi');
 
   const porSaltillo = buscarEntradasLexicas(MUESTRA_ENTRADAS, "tla'tolli");
   assert.equal(porSaltillo.length, 1);
-  assert.equal(porSaltillo[0].entrada.termino, 'Tlahtōlli');
+  assert.equal(porSaltillo[0].entrada.palabraNahuatl, 'Tlahtōlli');
 
   const porEspanol = buscarEntradasLexicas(MUESTRA_ENTRADAS, 'idioma');
   assert.equal(porEspanol.length, 1);
-  assert.equal(porEspanol[0].entrada.termino, 'Tlahtōlli');
+  assert.equal(porEspanol[0].entrada.palabraNahuatl, 'Tlahtōlli');
 
   const porFiltroVariante = buscarEntradasLexicas(MUESTRA_ENTRADAS, '', {
     variante: 'Náhuatl Clásico',
   });
   assert.equal(porFiltroVariante.length, 1);
-  assert.equal(porFiltroVariante[0].entrada.termino, 'Ātl');
+  assert.equal(porFiltroVariante[0].entrada.palabraNahuatl, 'Ātl');
+
+  const porFiltroEstado = buscarEntradasLexicas(MUESTRA_ENTRADAS, '', {
+    estadoCuraduria: 'verificado',
+  });
+  assert.equal(porFiltroEstado.length, 1);
+  assert.equal(porFiltroEstado[0].entrada.id, '4-atl');
+
+  const porRaiz = buscarEntradasLexicas(MUESTRA_ENTRADAS, '', { raiz: 'kwal' });
+  assert.equal(porRaiz.length, 1);
+  assert.equal(porRaiz[0].entrada.palabraNahuatl, 'Kwalli');
 });

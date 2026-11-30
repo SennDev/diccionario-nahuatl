@@ -6,6 +6,7 @@ import { usarTema } from '../contexto/TemaContexto';
 const ENLACES_PRINCIPALES = [
   { ruta: '/', etiqueta: 'Inicio', exacto: true },
   { ruta: '/diccionario', etiqueta: 'Diccionario', exacto: false },
+  { ruta: '/practica', etiqueta: 'Práctica', exacto: false },
   { ruta: '/guia-dialectal', etiqueta: 'Guía Dialectal', exacto: false },
   { ruta: '/saberes', etiqueta: 'Saberes', exacto: false },
   { ruta: '/morfologia', etiqueta: 'Morfología', exacto: false },
@@ -24,7 +25,7 @@ export function BarraNavegacion() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200/90 dark:border-slate-800 bg-[#FBF9F5]/95 dark:bg-[#111315]/95 backdrop-blur-sm transition-colors duration-200">
-      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
         {/* Zona 1: Marca tipográfica en una sola línea */}
         <NavLink
           to="/"
@@ -33,10 +34,10 @@ export function BarraNavegacion() {
           Nahuatl Vivo
         </NavLink>
 
-        {/* Zona 2: 5 enlaces limpios de navegación en texto */}
+        {/* Zona 2: Enlaces limpios de navegación en texto */}
         <nav
           aria-label="Navegación principal"
-          className="hidden md:flex items-center gap-6 text-sm font-medium"
+          className="hidden md:flex items-center gap-5 text-sm font-medium"
         >
           {ENLACES_PRINCIPALES.map((enlace) => (
             <NavLink

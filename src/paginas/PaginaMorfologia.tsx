@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Layers, RotateCcw, Search } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight, BookOpen, Layers, RotateCcw, Search } from 'lucide-react';
 import { LEXICO_COMPLETO } from '../datos/lexicoEnriquecido';
-import type { SegmentoMorfologico } from '../tipos/lexico';
+import type { SegmentoMorfologico } from '../tipos/diccionario';
 import {
   analizarPalabraNahuatl,
   construirPalabraNahuatl,
+  extraerSustantivosParaConstructor,
+  extraerVerbosParaConstructor,
   PREFIJOS_OBJETO_VERBAL,
   PREFIJOS_POSESIVOS,
   PREFIJOS_SUJETO,
-  RAICES_VERBALES_CONSTRUCTOR,
-  SUSTANTIVOS_CONSTRUCTOR,
   TIEMPOS_VERBALES,
 } from '../utilidades/morfologiaNahuatl';
 
@@ -37,22 +37,44 @@ export function PaginaMorfologia() {
   const [parametrosUrl] = useSearchParams();
   const palabraInicialUrl = parametrosUrl.get('palabra') ?? '';
 
+  const verbosCatalogo = useMemo(
+    () => extraerVerbosParaConstructor(LEXICO_COMPLETO),
+    [],
+  );
+  const sustantivosCatalogo = useMemo(
+    () => extraerSustantivosParaConstructor(LEXICO_COMPLETO),
+    [],
+  );
+
+  const idVerboInicial = useMemo(
+    () =>
+      verbosCatalogo.find((v) => v.palabraBase === 'Tlazohtla')?.id ??
+      verbosCatalogo[0]?.id ??
+      'tlazohtla',
+    [verbosCatalogo],
+  );
+  const idSustantivoInicial = useMemo(
+    () =>
+      sustantivosCatalogo.find((s) => s.palabraBase === 'Kalli')?.id ??
+      sustantivosCatalogo[0]?.id ??
+      'kalli',
+    [sustantivosCatalogo],
+  );
+
   const [pestana, setPestana] = useState<PestanaMorfologia>(() =>
     palabraInicialUrl ? 'analizador' : 'constructor',
   );
 
-  // Estado del Constructor Interactivo
   const [modoConstructor, setModoConstructor] = useState<ModoConstructor>('verbal');
   const [sujetoId, setSujetoId] = useState('ni');
   const [objetoId, setObjetoId] = useState('mitz');
-  const [raizId, setRaizId] = useState('tlazohtla');
+  const [raizId, setRaizId] = useState(idVerboInicial);
   const [tiempoId, setTiempoId] = useState('presente');
 
   const [poseedorId, setPoseedorId] = useState('no');
-  const [sustantivoId, setSustantivoId] = useState('kalli');
+  const [sustantivoId, setSustantivoId] = useState(idSustantivoInicial);
   const [esPluralNominal, setEsPluralNominal] = useState(false);
 
-  // Estado del Analizador
   const [palabraEntrada, setPalabraEntrada] = useState(
     () => palabraInicialUrl || 'nimitztlazohtla',
   );
@@ -70,20 +92,26 @@ export function PaginaMorfologia() {
 
   const resultadoConstruido = useMemo(() => {
     if (modoConstructor === 'nominal') {
-      return construirPalabraNahuatl({
-        modo: 'nominal',
-        poseedorId,
-        sustantivoId,
-        plural: esPluralNominal,
-      });
+      return construirPalabraNahuatl(
+        {
+          modo: 'nominal',
+          poseedorId,
+          sustantivoId,
+          plural: esPluralNominal,
+        },
+        { verbos: verbosCatalogo, sustantivos: sustantivosCatalogo },
+      );
     }
-    return construirPalabraNahuatl({
-      modo: 'verbal',
-      sujetoId,
-      objetoId,
-      raizId,
-      tiempoId,
-    });
+    return construirPalabraNahuatl(
+      {
+        modo: 'verbal',
+        sujetoId,
+        objetoId,
+        raizId,
+        tiempoId,
+      },
+      { verbos: verbosCatalogo, sustantivos: sustantivosCatalogo },
+    );
   }, [
     modoConstructor,
     poseedorId,
@@ -93,6 +121,8 @@ export function PaginaMorfologia() {
     objetoId,
     raizId,
     tiempoId,
+    verbosCatalogo,
+    sustantivosCatalogo,
   ]);
 
   const resultadoAnalisis = useMemo(
@@ -114,10 +144,10 @@ export function PaginaMorfologia() {
   const reiniciarConstructor = () => {
     setSujetoId('ni');
     setObjetoId('mitz');
-    setRaizId('tlazohtla');
+    setRaizId(idVerboInicial);
     setTiempoId('presente');
     setPoseedorId('no');
-    setSustantivoId('kalli');
+    setSustantivoId(idSustantivoInicial);
     setEsPluralNominal(false);
   };
 
@@ -127,14 +157,14 @@ export function PaginaMorfologia() {
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-stone-200 dark:border-slate-800 pb-6">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#9A3412] dark:text-teal-300">
-            Explorador morfológico interactivo
+            Explorador morfológico conectado al acervo
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-stone-900 dark:text-slate-100">
             Cómo se forman las palabras en náhuatl
           </h1>
           <p className="text-sm sm:text-base text-stone-600 dark:text-slate-300 leading-relaxed">
-            El náhuatl es una lengua aglutinante: une prefijos de sujeto, objeto o posesión a una raíz
-            y añade sufijos de tiempo, aspecto o número en una sola palabra.
+            Ensambla palabras directamente con verbos y sustantivos reales del catálogo o descompón
+            términos completos para identificar prefijos, raíz y sufijos.
           </p>
         </div>
 
@@ -202,7 +232,6 @@ export function PaginaMorfologia() {
               </p>
             </div>
 
-            {/* Bloques visuales por función */}
             <div className="space-y-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-slate-400">
                 Desglose por piezas
@@ -233,14 +262,26 @@ export function PaginaMorfologia() {
               {resultadoConstruido.notaMorfofonologica}
             </p>
 
-            <button
-              type="button"
-              onClick={() => enviarAlAnalizador(resultadoConstruido.palabraResultante)}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-stone-800 dark:text-slate-100 hover:bg-stone-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-            >
-              <Layers className="w-4 h-4 text-[#9A3412] dark:text-teal-300" aria-hidden="true" />
-              <span>Descomponer en el analizador</span>
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => enviarAlAnalizador(resultadoConstruido.palabraResultante)}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-stone-800 dark:text-slate-100 hover:bg-stone-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              >
+                <Layers className="w-4 h-4 text-[#9A3412] dark:text-teal-300" aria-hidden="true" />
+                <span>Descomponer en el analizador</span>
+              </button>
+
+              {resultadoConstruido.entradaId && (
+                <Link
+                  to={`/diccionario/entrada/${encodeURIComponent(resultadoConstruido.entradaId)}`}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] rounded-xl bg-[#9A3412] dark:bg-teal-400 text-white dark:text-slate-950 text-xs font-semibold hover:bg-[#7C2D12] dark:hover:bg-teal-300 transition-colors"
+                >
+                  <BookOpen className="w-4 h-4" aria-hidden="true" />
+                  <span>Abrir ficha de «{resultadoConstruido.palabraBase}» en el diccionario</span>
+                </Link>
+              )}
+            </div>
           </div>
 
           {/* Panel derecho: Selectores de piezas morfológicas */}
@@ -256,7 +297,7 @@ export function PaginaMorfologia() {
                     : 'bg-white dark:bg-[#1A1D21] border-stone-200 dark:border-slate-800 text-stone-700 dark:text-slate-300'
                 }`}
               >
-                Construcción verbal
+                Construcción verbal ({verbosCatalogo.length} verbos del acervo)
               </button>
               <button
                 type="button"
@@ -268,13 +309,12 @@ export function PaginaMorfologia() {
                     : 'bg-white dark:bg-[#1A1D21] border-stone-200 dark:border-slate-800 text-stone-700 dark:text-slate-300'
                 }`}
               >
-                Posesión nominal (sustantivos)
+                Posesión nominal ({sustantivosCatalogo.length} sustantivos)
               </button>
             </div>
 
             {modoConstructor === 'verbal' ? (
               <div className="space-y-7">
-                {/* 1. Prefijo de sujeto */}
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-semibold text-stone-900 dark:text-slate-100">
                     01. Prefijo de sujeto (quién realiza la acción)
@@ -303,7 +343,6 @@ export function PaginaMorfologia() {
                   </div>
                 </fieldset>
 
-                {/* 2. Prefijo de objeto */}
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-semibold text-stone-900 dark:text-slate-100">
                     02. Prefijo de objeto o reflexivo
@@ -332,13 +371,12 @@ export function PaginaMorfologia() {
                   </div>
                 </fieldset>
 
-                {/* 3. Raíz verbal */}
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-semibold text-stone-900 dark:text-slate-100">
-                    03. Raíz verbal
+                    03. Verbo del catálogo ({verbosCatalogo.length} raíces disponibles)
                   </legend>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                    {RAICES_VERBALES_CONSTRUCTOR.map((raiz) => (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
+                    {verbosCatalogo.map((raiz) => (
                       <button
                         key={raiz.id}
                         type="button"
@@ -353,7 +391,7 @@ export function PaginaMorfologia() {
                         <p className="font-serif text-base font-semibold text-stone-900 dark:text-slate-100">
                           {raiz.forma}
                         </p>
-                        <p className="text-xs text-stone-600 dark:text-slate-400 mt-0.5">
+                        <p className="text-xs text-stone-600 dark:text-slate-400 mt-0.5 truncate">
                           {raiz.glosa} · {raiz.transitivo ? 'transitivo' : 'intransitivo'}
                         </p>
                       </button>
@@ -361,7 +399,6 @@ export function PaginaMorfologia() {
                   </div>
                 </fieldset>
 
-                {/* 4. Sufijo temporal */}
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-semibold text-stone-900 dark:text-slate-100">
                     04. Sufijo de tiempo o aspecto
@@ -392,7 +429,6 @@ export function PaginaMorfologia() {
               </div>
             ) : (
               <div className="space-y-7">
-                {/* 1. Prefijo posesivo */}
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-semibold text-stone-900 dark:text-slate-100">
                     01. Prefijo posesivo
@@ -421,13 +457,12 @@ export function PaginaMorfologia() {
                   </div>
                 </fieldset>
 
-                {/* 2. Sustantivo base */}
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-semibold text-stone-900 dark:text-slate-100">
-                    02. Sustantivo (pierde el sufijo absolutivo al poseerse)
+                    02. Sustantivos reales del acervo ({sustantivosCatalogo.length} disponibles)
                   </legend>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                    {SUSTANTIVOS_CONSTRUCTOR.map((sust) => (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
+                    {sustantivosCatalogo.map((sust) => (
                       <button
                         key={sust.id}
                         type="button"
@@ -442,7 +477,7 @@ export function PaginaMorfologia() {
                         <p className="font-serif text-base font-semibold text-stone-900 dark:text-slate-100">
                           {sust.forma}
                         </p>
-                        <p className="text-xs text-stone-600 dark:text-slate-400 mt-0.5">
+                        <p className="text-xs text-stone-600 dark:text-slate-400 mt-0.5 truncate">
                           {sust.traduccion} (raíz {sust.raizNominal}-)
                         </p>
                       </button>
@@ -450,7 +485,6 @@ export function PaginaMorfologia() {
                   </div>
                 </fieldset>
 
-                {/* 3. Número */}
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-semibold text-stone-900 dark:text-slate-100">
                     03. Número nominal
@@ -551,8 +585,8 @@ export function PaginaMorfologia() {
                 </div>
                 <span className="text-xs font-mono text-stone-500 dark:text-slate-400">
                   {resultadoAnalisis.raizIdentificada
-                    ? 'Raíz verificada en el acervo'
-                    : 'Segmentación aproximada'}
+                    ? 'Raíz identificada en el acervo'
+                    : 'Segmentación tentativa'}
                 </span>
               </div>
 
@@ -583,12 +617,24 @@ export function PaginaMorfologia() {
                 </table>
               </div>
 
-              <p className="text-sm text-stone-700 dark:text-slate-300 pt-2 border-t border-stone-100 dark:border-slate-800">
-                Lectura de componentes:{' '}
-                <strong className="font-semibold text-stone-900 dark:text-slate-100">
-                  {resultadoAnalisis.traduccionAproximada}
-                </strong>
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-stone-100 dark:border-slate-800">
+                <p className="text-sm text-stone-700 dark:text-slate-300">
+                  Lectura de componentes:{' '}
+                  <strong className="font-semibold text-stone-900 dark:text-slate-100">
+                    {resultadoAnalisis.traduccionAproximada}
+                  </strong>
+                </p>
+
+                {resultadoAnalisis.entradaRaiz && (
+                  <Link
+                    to={`/diccionario/entrada/${encodeURIComponent(resultadoAnalisis.entradaRaiz.id)}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9A3412] dark:text-teal-300 hover:underline whitespace-nowrap"
+                  >
+                    <span>Ver ficha de «{resultadoAnalisis.entradaRaiz.palabraNahuatl}»</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
             </div>
           )}
         </section>
