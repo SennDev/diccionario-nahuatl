@@ -3,16 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
-    
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <title>Nahuatl Vivo - Diccionario</title>
+    <meta
+      name="description"
+      content="Nahuatl Vivo: plataforma editorial de consulta léxica, búsqueda ortográfica flexible, guía dialectal, saberes culturales y análisis morfológico del náhuatl."
+    />
+    <meta property="og:title" content="Nahuatl Vivo — Diccionario y Explorador Lingüístico" />
+    <meta
+      property="og:description"
+      content="Consulta bidireccional náhuatl-español, desglose morfológico, comparativa dialectal y saberes culturales."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" type="image/png" href="./logo_nv_icon.png" />
+    <title>Nahuatl Vivo — Diccionario y Explorador del Náhuatl</title>
+    <script>
+      (function () {
+        try {
+          var guardado = localStorage.getItem('tema') || localStorage.getItem('theme');
+          var prefiereOscuro = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (guardado === 'oscuro' || guardado === 'dark' || (!guardado && prefiereOscuro)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
